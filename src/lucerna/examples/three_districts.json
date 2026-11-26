@@ -1,0 +1,11 @@
+{
+  "fictional": true,
+  "children": {"P": ["A", "B", "C"]},
+  "window": [0, 12000],
+  "equal_district_weights": {"A": 1, "B": 1, "C": 1},
+  "records": [
+    {"province": "P", "district": "A", "level": "raion", "start": 0, "end": 7200},
+    {"province": "P", "district": "B", "level": "hromada", "start": 8000, "end": 11600}
+  ],
+  "expected_district_hours": {"recorded_scope": 3, "district_widened": 7, "all_widened": 9}
+}

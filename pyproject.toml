@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=67", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lucerna"
+version = "0.1.1"
+description = "Interval arithmetic for geographic warning exposure"
+readme = "README.md"
+requires-python = ">=3.12"
+
+[project.scripts]
+lucerna = "lucerna.cli:main"
+
+[tool.setuptools.package-data]
+lucerna = ["examples/*.json"]
