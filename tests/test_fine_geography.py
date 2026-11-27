@@ -1,12 +1,22 @@
 import unittest
 
-from lucerna.core import FINE_POLICIES, FineGeography, Record, construct
+from lucerna.core import FINE_POLICIES, POLICIES, FineGeography, Record, construct
 
 
 class FineGeographyTests(unittest.TestCase):
     def setUp(self):
         self.children = {"P": ["R1", "R2"]}
         self.geography = FineGeography({"R1": ["A", "B"], "R2": ["C"]}, {"A": "A"})
+
+    def test_default_policies_follow_geography_mode(self):
+        records = [Record("P", "R1", "hromada", 0, 1, hromada="A")]
+
+        legacy = construct(records, self.children, 0, 4)
+        self.assertEqual(tuple(legacy), POLICIES)
+        self.assertEqual(legacy["recorded_scope"], {"R1": [(0, 1)]})
+
+        fine = construct(records, self.children, 0, 4, fine=self.geography)
+        self.assertEqual(fine, {policy: {"A": [(0, 1)]} for policy in FINE_POLICIES})
 
     def test_overlapping_hromada_needs_a_resolved_footprint(self):
         for hromada in (None, "unknown"):

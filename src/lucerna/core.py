@@ -120,8 +120,10 @@ def _fine_targets(fine, children):
     return province_pieces, piece_district
 
 
-def construct(records, children, lo, hi, policies=POLICIES, *, fine=None):
-    """Union clipped intervals by district, or by piece with fine geography."""
+def construct(records, children, lo, hi, policies=None, *, fine=None):
+    """Union clipped intervals using the selected geography and its default policies."""
+    if policies is None:
+        policies = POLICIES if fine is None else FINE_POLICIES
     if type(lo) is not int or type(hi) is not int or hi <= lo:
         raise ValueError('Study window requires integer start < end')
     if not set(policies).issubset(POLICIES):
