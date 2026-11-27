@@ -1,7 +1,12 @@
 """Run the fictional warning-exposure example."""
 import argparse
+import csv
 from importlib.resources import files
 import json
+from pathlib import Path
+
+from . import __version__
+from .archive import METHODS, run_comparison
 
 from .core import FINE_POLICIES, FineGeography, Record, construct, contrast, seconds, weighted
 
@@ -69,9 +74,32 @@ def run_hromada_example():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Calculate fictional warning exposure.")
+    parser = argparse.ArgumentParser(description="Calculate geographic warning exposure.")
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="command", required=True)
     examples = {"example": run_example, "hromada-example": run_hromada_example}
-    parser.add_argument("command", choices=examples)
+    for name in examples:
+        commands.add_parser(name, help="Run a packaged fictional example")
+
+    compare = commands.add_parser("compare", help="Compare coverage for a local dataset")
+    compare.add_argument("--data", type=Path, required=True, help="Path to a dataset profile")
+    compare.add_argument("--method", choices=METHODS, default="hromada")
+    compare.add_argument("--start", help="Inclusive UTC starting date or ISO timestamp")
+    compare.add_argument("--end", help="Exclusive UTC ending date or ISO timestamp")
+    gui = commands.add_parser("gui", help="Open the offline desktop app")
+    gui.add_argument("--data", type=Path, help="Path to a dataset profile")
+    gui.add_argument("--smoke", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
-    print(json.dumps(examples[args.command](), indent=2))
+
+    try:
+        if args.command == "gui":
+            from .gui import launch
+            return launch(args.data, smoke=args.smoke)
+        if args.command == "compare":
+            result = run_comparison(args.data, args.method, args.start, args.end)
+        else:
+            result = examples[args.command]()
+    except (OSError, ValueError, csv.Error) as error:
+        parser.exit(2, f"lucerna: {error}\n")
+    print(json.dumps(result, indent=2, allow_nan=False))
     return 0

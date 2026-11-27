@@ -80,3 +80,42 @@ MIT. See [LICENSE](LICENSE).
 ## AI assistance
 
 OpenAI Codex assisted with writing and refactoring code, adding tests, and preparing documentation.
+
+## Run a local dataset
+
+Lucerna 0.9 includes a desktop window and a command-line calculator.
+Both use a versioned JSON dataset profile and a local CSV containing
+alert records. In the offline Windows bundle, open the desktop launcher
+or run the console launcher with the bundled dataset. From installed
+source code, use these commands.
+
+    python -m lucerna gui --data data/dataset_profile.json
+    python -m lucerna compare --data data/dataset_profile.json
+    python -m lucerna compare --data data/dataset_profile.json --method legacy
+
+Use hromada resolution for the default comparison. Set the start and end
+within the profile's supported interval. Dates are UTC midnight and the
+end is exclusive. Use the tests to check the synthetic example and the
+documented calculation behavior.
+
+## Dataset format
+
+The JSON profile uses the schema field lucerna-dataset-1. It contains a
+display name, a two-element UTC window, and csv metadata with the local
+filename, SHA-256 and optional source URL. It supplies the province-to-raion
+hierarchy as children, normalized district_weights, and the original
+province_labels, raion_labels and hromada_labels. Raion label entries
+contain oblast, raion and district fields. Hromada entries add the original
+hromada label and a resolved id. The fine object contains district_pieces,
+hromada_pieces and normalized piece_weights.
+
+The CSV contains the seven fields oblast, raion, hromada, level, started_at,
+finished_at and source. Timestamp precision is one second. The profile
+defines the date support and scope of the supplied geographic and area
+mapping. The calculator checks the CSV's SHA-256, rejects mismatched area
+weights and validates the labels used in the requested window.
+
+The study comparison reports registry-area hours for recorded coverage,
+widened coverage and their difference. Reduction percent expresses the
+difference as a percentage of widened coverage. Missing widened coverage
+produces a null percentage.
