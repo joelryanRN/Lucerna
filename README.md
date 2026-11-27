@@ -21,15 +21,41 @@ separate one-hour community warning is assigned to its parent district in both
 arms. The all-widened diagnostic extends that community warning to all three
 districts as well.
 
+## Run the hromada example
+
+    python -m lucerna hromada-example
+
+The four-hour window has three disjoint pieces. Raion 1 contains hromada A
+and remainder B, each with area weight 1. Raion 2 is C with weight 2.
+
+| Construction | A hours | B hours | C hours | Area-unit-hours |
+| --- | ---: | ---: | ---: | ---: |
+| Fine recorded | 4 | 3 | 1 | 9 |
+| Fine district-widened | 4 | 3 | 3 | 13 |
+
+The duplicated hromada warning runs from hour −1 to 2 and contributes two
+direct hours to A in both constructions. The raion 1 warning runs from hour
+1 to 3 and the oblast warning runs from hour 3 to 5. Clipping and unioning
+count each covered hour once. With the same records and parent weights,
+legacy coarsening gives 10 recorded and 14 district-widened area-unit-hours.
+
 ## Method
 
 For each district, Lucerna clips half-open intervals to the same UTC
 window and unions overlaps before counting duration. A province warning covers
-all its districts. A community warning uses the parent district as an
-approximation. The example gives each district a weight of one. The study uses
+all its districts. Legacy calculations use a community's parent district as an
+approximation. The original example gives each district a weight of one. The study uses
 district shares of total registry area and measures registry-area hours.
 The contrast describes the two geographic constructions under the stated
 assumptions.
+
+Fine mode takes a complete partition of each district into disjoint pieces.
+It uses a resolved hromada piece in both constructions, widens raion
+warnings to the oblast in the district-widened construction, and covers
+the entire oblast for oblast warnings. It requires a resolved footprint
+in the record's parent district for each overlapping hromada warning.
+Callers supply vetted partitions and weights that preserve each district's
+total area weight.
 
 This checkout contains the calculation and fictional inputs. The empirical
 datasets, private reproduction workflow, and qualification evidence are held

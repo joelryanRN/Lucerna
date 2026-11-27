@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import math
 
 
 POLICIES = ('recorded_scope', 'district_widened', 'all_widened', 'province_only', 'recorded_without_communities')
+FINE_POLICIES = ('recorded_scope', 'district_widened')
 
 
 def stamp(s):
@@ -78,13 +80,56 @@ class Record:
     start: int
     end: int
     naive: bool = False
+    hromada: str | None = None
 
 
-def construct(records, children, lo, hi, policies=POLICIES):
+@dataclass(frozen=True)
+class FineGeography:
+    """Disjoint pieces of each district and the piece of each resolved hromada.
+
+    A piece can include disconnected geometry. The caller verifies the
+    boundaries and supplies weights for all pieces, including any remainder.
+    """
+
+    district_pieces: Mapping[str, Sequence[str]]
+    hromada_pieces: Mapping[str, str]
+
+
+def _fine_targets(fine, children):
+    districts = [district for kids in children.values() for district in kids]
+    if len(set(districts)) != len(districts) or set(districts) != set(fine.district_pieces):
+        raise ValueError('Fine geography must partition every district exactly once')
+
+    piece_district = {}
+    for district, pieces in fine.district_pieces.items():
+        if isinstance(pieces, str) or not pieces:
+            raise ValueError('A district partition requires a sequence of pieces')
+        for piece in pieces:
+            if not isinstance(piece, str) or not piece or piece in piece_district:
+                raise ValueError('Fine geography requires unique nonempty piece IDs')
+            piece_district[piece] = district
+
+    hromada_pieces = tuple(fine.hromada_pieces.values())
+    if len(set(hromada_pieces)) != len(hromada_pieces) or not set(hromada_pieces) <= piece_district.keys():
+        raise ValueError('Each resolved hromada must have its own known piece')
+
+    province_pieces = {
+        province: tuple(piece for district in kids for piece in fine.district_pieces[district])
+        for province, kids in children.items()
+    }
+    return province_pieces, piece_district
+
+
+def construct(records, children, lo, hi, policies=POLICIES, *, fine=None):
+    """Union clipped intervals by district, or by piece with fine geography."""
     if type(lo) is not int or type(hi) is not int or hi <= lo:
         raise ValueError('Study window requires integer start < end')
     if not set(policies).issubset(POLICIES):
         raise ValueError('Unknown geographic construction')
+    if fine is not None:
+        if not set(policies).issubset(FINE_POLICIES):
+            raise ValueError('Fine geography supports recorded_scope and district_widened')
+        province_pieces, piece_district = _fine_targets(fine, children)
     timelines = {p: defaultdict(list) for p in policies}
     for r in records:
         if r.level not in ('oblast', 'raion', 'hromada') or r.province not in children:
@@ -98,6 +143,19 @@ def construct(records, children, lo, hi, policies=POLICIES):
         interval = (max(r.start, lo), min(r.end, hi))
         kids = children[r.province]
         actual = kids if r.level == 'oblast' else [r.district]
+        if fine is not None:
+            kids = province_pieces[r.province]
+            if r.level == 'oblast':
+                actual = kids
+            elif r.level == 'raion':
+                actual = fine.district_pieces[r.district]
+            else:
+                piece = fine.hromada_pieces.get(r.hromada)
+                if piece is None:
+                    raise ValueError('Hromada warning requires a resolved footprint')
+                if piece_district[piece] != r.district:
+                    raise ValueError('Hromada footprint belongs to another district')
+                actual = (piece,)
         targets = {
             'recorded_scope': actual,
             'district_widened': kids if r.level in ('oblast', 'raion') else actual,

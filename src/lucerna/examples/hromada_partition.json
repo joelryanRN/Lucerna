@@ -1,0 +1,14 @@
+{
+  "fictional": true,
+  "window": [0, 14400],
+  "children": {"P": ["R1", "R2"]},
+  "district_pieces": {"R1": ["A", "B"], "R2": ["C"]},
+  "hromada_pieces": {"A": "A"},
+  "piece_weights": {"A": 1, "B": 1, "C": 2},
+  "records": [
+    {"province": "P", "district": "R1", "level": "hromada", "start": -3600, "end": 7200, "hromada": "A"},
+    {"province": "P", "district": "R1", "level": "hromada", "start": -3600, "end": 7200, "hromada": "A"},
+    {"province": "P", "district": "R1", "level": "raion", "start": 3600, "end": 10800},
+    {"province": "P", "district": null, "level": "oblast", "start": 10800, "end": 18000}
+  ]
+}
